@@ -54,7 +54,7 @@ impl GitStatus {
 
         // 現在のブランチ名を取得
         let current_branch = if let Ok(head) = repo.head() {
-            head.shorthand().map(|name| name.to_string())
+            head.shorthand().ok().map(|name| name.to_string())
         } else {
             None
         };
@@ -74,7 +74,7 @@ impl GitStatus {
         let changed_files: Vec<String> = statuses
             .iter()
             .filter_map(|entry| {
-                entry.path().map(|path| {
+                entry.path().ok().map(|path| {
                     let status = entry.status();
                     let prefix = if status.is_wt_new() || status.is_index_new() {
                         "?? "
@@ -114,7 +114,7 @@ impl GitStatus {
 
         // 現在のHEADを取得
         if let Ok(head) = repo.head() {
-            if let Some(branch_name) = head.shorthand() {
+            if let Ok(branch_name) = head.shorthand() {
                 // 対応するリモートブランチを検索
                 let remote_branch_name = format!("origin/{branch_name}");
 
