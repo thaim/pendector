@@ -2,13 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -17,40 +19,48 @@ jobs:
   test:
     name: Test Suite
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - name: Add Rust components
-      run: rustup component add rustfmt clippy llvm-tools-preview
+      - name: Add Rust components
+        run: rustup component add rustfmt clippy llvm-tools-preview
 
-    - name: Setup Rust cache
-      uses: swatinem/rust-cache@v2
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-    - name: Install cargo-llvm-cov
-      uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-llvm-cov
 
-    - name: Check formatting
-      run: cargo fmt --all -- --check
+      - name: Check formatting
+        run: cargo fmt --all -- --check
 
-    - name: Run Clippy
-      run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
 
-    - name: Run tests
-      run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+      - name: Run tests
+        run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
 
-    - name: Generate coverage summary
-      run: |
-        echo '## Test Coverage' > coverage-comment.md
-        echo '' >> coverage-comment.md
-        echo '```' >> coverage-comment.md
-        cargo llvm-cov report --summary-only 2>&1 | tee -a coverage-comment.md
-        echo '```' >> coverage-comment.md
+      - name: Generate coverage summary
+        run: |
+          echo '## Test Coverage' > coverage-comment.md
+          echo '' >> coverage-comment.md
+          echo '```' >> coverage-comment.md
+          cargo llvm-cov report --summary-only 2>&1 | tee -a coverage-comment.md
+          echo '```' >> coverage-comment.md
 
-    - name: Post coverage comment
-      if: github.event_name == 'pull_request'
-      uses: marocchino/sticky-pull-request-comment@v2
-      with:
-        header: coverage
-        path: coverage-comment.md
+      - name: Post coverage comment
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: coverage
+          path: coverage-comment.md
