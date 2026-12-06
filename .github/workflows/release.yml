@@ -49,17 +49,13 @@ jobs:
 
       - run: rustup target add "$TARGET"
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: ${{ matrix.target }}
-
       - run: cargo build --release --locked --target "$TARGET"
 
       - run: |
           strip "target/$TARGET/release/pendector"
           mv "target/$TARGET/release/pendector" "target/$TARGET/release/$ASSET_NAME"
 
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          tag_name: ${{ needs.release.outputs.tag }}
-          files: target/${{ matrix.target }}/release/${{ matrix.asset_name }}
+      - run: gh release upload "$TAG" "target/$TARGET/release/$ASSET_NAME" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}

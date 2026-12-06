@@ -52,6 +52,7 @@ jobs:
 
       - name: Generate coverage summary
         run: |
+          set -o pipefail
           echo '## Test Coverage' > coverage-comment.md
           echo '' >> coverage-comment.md
           echo '```' >> coverage-comment.md
