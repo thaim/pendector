@@ -2,4 +2,4 @@
 	releaseBranch = main
 	vPrefix = true
 	versionFile = Cargo.toml
-	command = cargo generate-lockfile
+	postVersionCommand = cargo update --workspace
