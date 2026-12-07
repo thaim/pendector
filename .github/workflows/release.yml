@@ -2,63 +2,60 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  pull_request:
+    types: [labeled, unlabeled]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+# Do not cancel a release in progress, so that the build job always uploads assets to the release that tagpr created.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  tagpr:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.tagpr.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Songmu/tagpr@v1
-        id: tagpr
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  release:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    uses: thaim/actions/.github/workflows/reusable-release.yml@9badac0deff72950360a1de27ce2d11dfe361437 # v3.2.0
 
   build:
     name: Build Release
+    needs: release
+    if: needs.release.outputs.tag != ''
     runs-on: ${{ matrix.os }}
-    needs: tagpr
-    if: ${{ needs.tagpr.outputs.tag != '' }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
     strategy:
       matrix:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_name: pendector
             asset_name: pendector-linux-x86_64
           - os: macos-latest
             target: aarch64-apple-darwin
-            artifact_name: pendector
             asset_name: pendector-macos-aarch64
-
+    env:
+      TARGET: ${{ matrix.target }}
+      ASSET_NAME: ${{ matrix.asset_name }}
     steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ needs.tagpr.outputs.tag }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
 
-    - run: rustup target add ${{ matrix.target }}
+      - run: rustup target add "$TARGET"
 
-    - uses: swatinem/rust-cache@v2
-      with:
-        key: ${{ matrix.target }}
+      - run: cargo build --release --locked --target "$TARGET"
 
-    - run: cargo build --release --target ${{ matrix.target }}
+      - run: |
+          strip "target/$TARGET/release/pendector"
+          mv "target/$TARGET/release/pendector" "target/$TARGET/release/$ASSET_NAME"
 
-    - run: strip target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
-
-    - run: mv target/${{ matrix.target }}/release/${{ matrix.artifact_name }} target/${{ matrix.target }}/release/${{ matrix.asset_name }}
-
-    - uses: softprops/action-gh-release@v2
-      with:
-        tag_name: ${{ needs.tagpr.outputs.tag }}
-        files: target/${{ matrix.target }}/release/${{ matrix.asset_name }}
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: gh release upload "$TAG" "target/$TARGET/release/$ASSET_NAME" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
