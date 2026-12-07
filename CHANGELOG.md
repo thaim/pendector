@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.3.3](https://github.com/thaim/pendector/compare/v0.3.2...v0.3.3) - 2026-12-07
+
+### Internal Changes
+- chore: update Cargo.lock after the tagpr version bump by @thaim in https://github.com/thaim/pendector/pull/112
+
 ## [v0.3.2](https://github.com/thaim/pendector/compare/v0.3.1...v0.3.2) - 2026-12-07
 
 ### Internal Changes
