@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.3.4](https://github.com/thaim/pendector/compare/v0.3.3...v0.3.4) - 2026-12-20
+
+### Internal Changes
+- chore(deps): bump serde from 1.0.229 to 1.0.230 by @dependabot[bot] in https://github.com/thaim/pendector/pull/114
+- chore(deps): bump taiki-e/install-action from 2.90.16 to 2.91.0 by @dependabot[bot] in https://github.com/thaim/pendector/pull/116
+- chore(deps): bump marocchino/sticky-pull-request-comment from 3.0.5 to 4.0.0 by @dependabot[bot] in https://github.com/thaim/pendector/pull/117
+
 ## [v0.3.3](https://github.com/thaim/pendector/compare/v0.3.2...v0.3.3) - 2026-12-07
 
 ### Internal Changes
